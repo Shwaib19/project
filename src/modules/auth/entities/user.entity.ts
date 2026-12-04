@@ -4,7 +4,9 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  OneToMany,
 } from 'typeorm';
+import { Todo } from '../../todos/entity/todo.entity.js';
 
 @Entity('users')
 export class User {
@@ -22,6 +24,9 @@ export class User {
 
   @Column()
   Password: string;
+
+  @OneToMany(() => Todo, (todo) => todo.User)
+  Todos: Todo[];
 
   @CreateDateColumn()
   CreatedAt: Date;
