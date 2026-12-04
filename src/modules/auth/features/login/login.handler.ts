@@ -1,19 +1,21 @@
 import { LoginRequest } from './dto/login.request.js';
 import { AuthUtils } from '../../utils/auth.utils.js';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from '../../entities/user.entity.js';
 import { Repository } from 'typeorm';
+import { JwtService } from '@nestjs/jwt';
 
 @Injectable()
 export class LoginHandler {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    private readonly jwtService: JwtService,
     private readonly authService: AuthUtils,
   ) {}
 
-  async handle(Request: LoginRequest): Promise<string> {
+  async handle(Request: LoginRequest): Promise<{ access_token: string }> {
     // Verify if password and Email existe for an user in the database
     const user = await this.userRepository.findOne({
       where: {
@@ -21,8 +23,12 @@ export class LoginHandler {
       },
     });
 
+    const login_exception = new UnauthorizedException(
+      'Invalid email or password',
+    );
+
     if (!user) {
-      return `Invalid email or password`; 
+      throw login_exception;
     }
 
     const isPasswordValid = await this.authService.verifyPassword(
@@ -31,10 +37,16 @@ export class LoginHandler {
     );
 
     if (!isPasswordValid) {
-      return `Invalid email or password`;
+      throw login_exception;
     }
 
-    // still need to add logic to check if the user exists and return appropriate response
-    return `Login successful for user: ${Request.Email}`;
+    const token = await this.jwtService.signAsync({
+      sub: user.Id,
+      email: user.Email,
+      firstName: user.FirstName,
+      lastName: user.LastName,
+    });
+
+    return { access_token: token };
   }
 }

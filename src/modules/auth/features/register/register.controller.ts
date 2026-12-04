@@ -7,7 +7,9 @@ export class RegisterController {
   constructor(private readonly registerHandler: RegisterHandler) {}
 
   @Post('/register')
-  async Register(@Body() registerRequest: RegisterRequest): Promise<string> {
+  async Register(
+    @Body() registerRequest: RegisterRequest,
+  ): Promise<{ access_token: string }> {
     return await this.registerHandler.Handle(registerRequest);
   }
 }
